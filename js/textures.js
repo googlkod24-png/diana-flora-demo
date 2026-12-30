@@ -257,13 +257,15 @@ export function createPetalTileTexture(variant, legendId) {
 /**
  * ACES-calibrated rich Velvet Couture Rose-Pink front texture for the Finale 3D hanging VIP UDS tag.
  */
-export function createTagFrontTexture() {
+export function createTagFrontTexture(compact = false) {
+  const scale = compact ? 0.5 : 1;
   const w = 1024;
   const h = 1440;
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = w * scale;
+  canvas.height = h * scale;
   const ctx = canvas.getContext('2d');
+  if (compact) ctx.scale(scale, scale);
 
   // Cool peony-rose gradient so ACES tonemapping preserves rich pink without orange shift
   const grad = ctx.createLinearGradient(0, 0, w, h);
@@ -316,17 +318,19 @@ export function createTagFrontTexture() {
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = compact ? 1 : 8;
   return tex;
 }
 
-export function createTagBackTexture() {
+export function createTagBackTexture(compact = false) {
+  const scale = compact ? 0.5 : 1;
   const w = 1024;
   const h = 1440;
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = w * scale;
+  canvas.height = h * scale;
   const ctx = canvas.getContext('2d');
+  if (compact) ctx.scale(scale, scale);
 
   ctx.fillStyle = '#140f16';
   ctx.fillRect(0, 0, w, h);
@@ -363,6 +367,6 @@ export function createTagBackTexture() {
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = compact ? 1 : 8;
   return tex;
 }
