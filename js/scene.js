@@ -31,6 +31,10 @@ export class DianaFloraScene {
     this.width = window.innerWidth;
     this.height = window.innerHeight;
     this.isMobile = this.width <= 920;
+    const hwCores = navigator.hardwareConcurrency || 4;
+    const devMem = navigator.deviceMemory || 4;
+    this.isLowPower = this.isMobile || hwCores <= 4 || devMem <= 4;
+    this._canvasCleared = false;
     this.scrollProgress = 0;
     this.scrollVelocity = 0;
     this.worldSpan = 56;
@@ -119,12 +123,12 @@ export class DianaFloraScene {
 
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
-      antialias: true,
+      antialias: !this.isMobile,
       alpha: true,
-      powerPreference: 'high-performance',
+      powerPreference: this.isMobile ? 'default' : 'high-performance',
     });
     this.renderer.setSize(this.width, this.height);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.isMobile ? 1.5 : 2));
+    this.renderer.setPixelRatio(this.isMobile ? 1 : Math.min(window.devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.14;
@@ -305,8 +309,10 @@ export class DianaFloraScene {
     const filamentGeo = new THREE.CylinderGeometry(0.008, 0.012, 0.34, 8);
     const filamentMat = new THREE.MeshStandardMaterial({ color: 0xf6c98e, metalness: 0.55, roughness: 0.3 });
 
-    for (let i = 0; i < 18; i++) {
-      const a = (i / 18) * Math.PI * 2;
+    const petalSegs = this.isMobile ? 10 : 22;
+    const stamenCount = this.isMobile ? 10 : 18;
+    for (let i = 0; i < stamenCount; i++) {
+      const a = (i / stamenCount) * Math.PI * 2;
       const rad = 0.20 + (i % 2) * 0.09;
       const sGroup = new THREE.Group();
       sGroup.rotation.z = a;
@@ -368,21 +374,31 @@ export class DianaFloraScene {
     let globalIdx = 0;
 
     ringConfigs.forEach((cfg, ringIdx) => {
-      const petalGeo = createSculptedRosePetalGeometry(cfg.w, cfg.len, cfg.cup, cfg.ruffle);
-      const petalMat = new THREE.MeshPhysicalMaterial({
-        color: cfg.color,
-        emissive: cfg.emissive,
-        emissiveIntensity: 0.45,
-        roughness: 0.33,
-        metalness: 0.04,
-        clearcoat: 0.32,
-        clearcoatRoughness: 0.28,
-        sheen: 0.9,
-        sheenColor: new THREE.Color(cfg.sheen),
-        sheenRoughness: 0.45,
-        side: THREE.DoubleSide,
-        envMapIntensity: 1.15,
-      });
+      const petalGeo = createSculptedRosePetalGeometry(cfg.w, cfg.len, cfg.cup, cfg.ruffle, petalSegs);
+      const petalMat = this.isMobile
+        ? new THREE.MeshStandardMaterial({
+            color: cfg.color,
+            emissive: cfg.emissive,
+            emissiveIntensity: 0.42,
+            roughness: 0.38,
+            metalness: 0.06,
+            side: THREE.DoubleSide,
+            envMapIntensity: 0.95,
+          })
+        : new THREE.MeshPhysicalMaterial({
+            color: cfg.color,
+            emissive: cfg.emissive,
+            emissiveIntensity: 0.45,
+            roughness: 0.33,
+            metalness: 0.04,
+            clearcoat: 0.32,
+            clearcoatRoughness: 0.28,
+            sheen: 0.9,
+            sheenColor: new THREE.Color(cfg.sheen),
+            sheenRoughness: 0.45,
+            side: THREE.DoubleSide,
+            envMapIntensity: 1.15,
+          });
 
       const phaseShift = ringIdx * 0.618 * Math.PI;
       for (let i = 0; i < cfg.count; i++) {
@@ -418,7 +434,7 @@ export class DianaFloraScene {
     });
 
     // 3. Six Sculpted Botanical Sepals behind the flower
-    const sepalGeo = createHeroSepalGeometry();
+    const sepalGeo = createHeroSepalGeometry(this.isMobile ? 8 : 16, this.isMobile ? 7 : 14);
     const sepalMat = new THREE.MeshPhysicalMaterial({
       color: 0x3f6657,
       roughness: 0.36,
@@ -444,9 +460,13 @@ export class DianaFloraScene {
    * Rolling 3D Floral Garland / Wreath ("цветочки, венок перекатывается")
    */
   _buildRollingFloralGarlands() {
-    const blossomGeo = createFlowerBlossomGeometry();
+    this.garlands = [];
+    // Skip heavy world-spanning 3D instanced garlands on mobile so any phone stays silky-smooth!
+    if (this.isMobile) return;
+
+    const blossomGeo = createFlowerBlossomGeometry(this.isLowPower ? 8 : 14, this.isLowPower ? 6 : 12);
     const coreGeo = createFlowerCoreGeometry();
-    const leafGeo = createBotanicalLeafGeometry();
+    const leafGeo = createBotanicalLeafGeometry(this.isLowPower ? 8 : 14, this.isLowPower ? 6 : 10);
 
     const blossomMat = new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
@@ -538,10 +558,24 @@ export class DianaFloraScene {
       leavesMesh.frustumCulled = false;
 
       const flowerMeta = [];
+      const tmpNormal = new THREE.Vector3();
+      const tmpBinormal = new THREE.Vector3();
       for (let i = 0; i < flowerCount; i++) {
+        const u = i / Math.max(1, flowerCount - 1);
+        const point = curve.getPointAt(u);
+        const tangent = curve.getTangentAt(u).normalize();
+        tmpNormal.crossVectors(tangent, this._refUp);
+        if (tmpNormal.lengthSq() < 0.001) tmpNormal.set(1, 0, 0);
+        tmpNormal.normalize();
+        tmpBinormal.crossVectors(tangent, tmpNormal).normalize();
+
         tmpColor.copy(flowerPalette[(i + gIdx * 2) % flowerPalette.length]);
         flowersMesh.setColorAt(i, tmpColor);
         flowerMeta.push({
+          u,
+          point,
+          normal: tmpNormal.clone(),
+          binormal: tmpBinormal.clone(),
           radialPhase: i * 1.618 * Math.PI,
           orbitRadius: (gIdx === 0 ? 0.16 : 0.13) + (i % 3) * 0.045,
           scale: (gIdx === 0 ? 0.88 : 0.74) + (i % 4) * 0.11,
@@ -552,7 +586,20 @@ export class DianaFloraScene {
 
       const leafMeta = [];
       for (let i = 0; i < leafCount; i++) {
+        const u = Math.min(1, (i + 0.5) / Math.max(1, leafCount));
+        const point = curve.getPointAt(u);
+        const tangent = curve.getTangentAt(u).normalize();
+        tmpNormal.crossVectors(tangent, this._refUp);
+        if (tmpNormal.lengthSq() < 0.001) tmpNormal.set(1, 0, 0);
+        tmpNormal.normalize();
+        tmpBinormal.crossVectors(tangent, tmpNormal).normalize();
+
         leafMeta.push({
+          u,
+          point,
+          tangent,
+          normal: tmpNormal.clone(),
+          binormal: tmpBinormal.clone(),
           radialPhase: i * 2.15 + gIdx,
           orbitRadius: 0.09 + (i % 2) * 0.05,
           scale: (gIdx === 0 ? 0.92 : 0.78) + (i % 3) * 0.14,
@@ -629,10 +676,10 @@ export class DianaFloraScene {
 
     const frontPlateGeo = createNormalizedPlateGeometry(shape, W, H);
     const frontMat = new THREE.MeshPhysicalMaterial({
-      map: createTagFrontTexture(),
+      map: createTagFrontTexture(this.isMobile),
       roughness: 0.48,
       metalness: 0.05,
-      clearcoat: 0.18,
+      clearcoat: this.isMobile ? 0 : 0.18,
       clearcoatRoughness: 0.34,
       envMapIntensity: 0.72,
     });
@@ -642,10 +689,10 @@ export class DianaFloraScene {
 
     const backPlateGeo = createNormalizedPlateGeometry(shape, W, H);
     const backMat = new THREE.MeshPhysicalMaterial({
-      map: createTagBackTexture(),
+      map: createTagBackTexture(this.isMobile),
       roughness: 0.44,
       metalness: 0.12,
-      clearcoat: 0.25,
+      clearcoat: this.isMobile ? 0 : 0.25,
       envMapIntensity: 0.85,
     });
     const backPlate = new THREE.Mesh(backPlateGeo, backMat);
@@ -724,7 +771,7 @@ export class DianaFloraScene {
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(this.width, this.height);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.width <= 920 ? 1.5 : 2));
+    this.renderer.setPixelRatio(this.width <= 920 ? 1 : Math.min(window.devicePixelRatio, 2));
     this._applyResponsiveLayout();
   }
 
@@ -752,8 +799,20 @@ export class DianaFloraScene {
 
     // 1. Update Hero 3D Blooming Couture Rose
     this.clickWaveTime += safeDt * 2.4;
-    const isHeroVisible = this.scrollProgress < 0.34;
+    const isHeroVisible = this.scrollProgress < (this.isMobile ? 0.24 : 0.34);
+    const isTagVisible = this.scrollProgress > (this.isMobile ? 0.72 : 0.65);
     this.heroGroup.visible = isHeroVisible;
+    this.tagPivot.visible = isTagVisible;
+
+    // On mobile, skip WebGL rendering completely while scrolling through Studio & Catalog!
+    if (this.isMobile && !isHeroVisible && !isTagVisible) {
+      if (!this._canvasCleared) {
+        this.renderer.clear();
+        this._canvasCleared = true;
+      }
+      return;
+    }
+    this._canvasCleared = false;
 
     if (isHeroVisible) {
       const distCenter = this.pointerActive && this.scrollProgress < 0.2
@@ -803,101 +862,87 @@ export class DianaFloraScene {
       this.flowerHead.scale.setScalar(bloomScale);
     }
 
-    // 2. Update Rolling 3D Floral Wreath / Garland
-    const velWave = THREE.MathUtils.clamp(this.scrollVelocity * 0.14, -0.5, 0.5);
-    const rollAngleBase = elapsed * 0.85 + this.scrollProgress * 22.0;
-    const refUp = this._refUp;
-    const zAxis = this._zAxis;
+    // 2. Update Rolling 3D Floral Wreath / Garland (precomputed curve points & frames — zero per-frame spline lookups!)
+    if (this.garlands.length > 0) {
+      const velWave = THREE.MathUtils.clamp(this.scrollVelocity * 0.14, -0.5, 0.5);
+      const rollAngleBase = elapsed * 0.85 + this.scrollProgress * 22.0;
+      const refUp = this._refUp;
+      const zAxis = this._zAxis;
 
-    for (let g = 0; g < this.garlands.length; g++) {
-      const { curve, flowersMesh, coresMesh, leavesMesh, flowerCount, leafCount, flowerMeta, leafMeta, offsetSeed } = this.garlands[g];
+      for (let g = 0; g < this.garlands.length; g++) {
+        const { flowersMesh, coresMesh, leavesMesh, flowerCount, leafCount, flowerMeta, leafMeta, offsetSeed } = this.garlands[g];
 
-      for (let i = 0; i < flowerCount; i++) {
-        const u = i / Math.max(1, flowerCount - 1);
-        const meta = flowerMeta[i];
-        curve.getPointAt(u, this._v1);
-        curve.getTangentAt(u, this._v2).normalize();
+        for (let i = 0; i < flowerCount; i++) {
+          const meta = flowerMeta[i];
+          const rollTheta = meta.radialPhase + rollAngleBase * (g === 0 ? 1 : -0.8) + meta.u * 5.0;
+          const outDir = this._v3
+            .copy(meta.normal).multiplyScalar(Math.cos(rollTheta))
+            .addScaledVector(meta.binormal, Math.sin(rollTheta))
+            .normalize();
 
-        this._normal.crossVectors(this._v2, refUp);
-        if (this._normal.lengthSq() < 0.001) this._normal.set(1, 0, 0);
-        this._normal.normalize();
-        this._binormal.crossVectors(this._v2, this._normal).normalize();
+          const waveY = Math.sin(meta.u * 12 + elapsed * 1.15 + offsetSeed) * (0.09 + Math.abs(velWave) * 0.3);
+          this._dummy.position.copy(meta.point).addScaledVector(outDir, meta.orbitRadius);
+          this._dummy.position.y += waveY;
 
-        const rollTheta = meta.radialPhase + rollAngleBase * (g === 0 ? 1 : -0.8) + u * 5.0;
-        const outDir = this._v3
-          .copy(this._normal).multiplyScalar(Math.cos(rollTheta))
-          .addScaledVector(this._binormal, Math.sin(rollTheta))
-          .normalize();
+          this._q1.setFromUnitVectors(zAxis, outDir);
+          this._q2.setFromAxisAngle(outDir, elapsed * 0.45 + meta.spinOffset);
+          this._dummy.quaternion.copy(this._q2).multiply(this._q1);
 
-        const waveY = Math.sin(u * 12 + elapsed * 1.15 + offsetSeed) * (0.09 + Math.abs(velWave) * 0.3);
-        this._dummy.position.copy(this._v1).addScaledVector(outDir, meta.orbitRadius);
-        this._dummy.position.y += waveY;
+          const pulse = 1 + Math.sin(elapsed * 1.8 + i * 0.7) * 0.05;
+          this._dummy.scale.setScalar(meta.scale * pulse);
+          this._dummy.updateMatrix();
+          flowersMesh.setMatrixAt(i, this._dummy.matrix);
+          coresMesh.setMatrixAt(i, this._dummy.matrix);
+        }
+        flowersMesh.instanceMatrix.needsUpdate = true;
+        coresMesh.instanceMatrix.needsUpdate = true;
 
-        this._q1.setFromUnitVectors(zAxis, outDir);
-        this._q2.setFromAxisAngle(outDir, elapsed * 0.45 + meta.spinOffset);
-        this._dummy.quaternion.copy(this._q2).multiply(this._q1);
+        for (let i = 0; i < leafCount; i++) {
+          const meta = leafMeta[i];
+          const rollTheta = meta.radialPhase + rollAngleBase * (g === 0 ? 1 : -0.8) + meta.u * 5.0;
+          const outDir = this._v3
+            .copy(meta.normal).multiplyScalar(Math.cos(rollTheta))
+            .addScaledVector(meta.binormal, Math.sin(rollTheta))
+            .normalize();
 
-        const pulse = 1 + Math.sin(elapsed * 1.8 + i * 0.7) * 0.05;
-        this._dummy.scale.setScalar(meta.scale * pulse);
-        this._dummy.updateMatrix();
-        flowersMesh.setMatrixAt(i, this._dummy.matrix);
-        coresMesh.setMatrixAt(i, this._dummy.matrix);
+          const waveY = Math.sin(meta.u * 12 + elapsed * 1.15 + offsetSeed) * (0.09 + Math.abs(velWave) * 0.3);
+          this._dummy.position.copy(meta.point).addScaledVector(outDir, meta.orbitRadius);
+          this._dummy.position.y += waveY;
+
+          this._q1.setFromUnitVectors(refUp, meta.tangent);
+          this._q2.setFromAxisAngle(meta.tangent, rollTheta);
+          this._q3.setFromAxisAngle(meta.normal, meta.splay);
+          this._dummy.quaternion.copy(this._q2).multiply(this._q3).multiply(this._q1);
+
+          this._dummy.scale.setScalar(meta.scale);
+          this._dummy.updateMatrix();
+          leavesMesh.setMatrixAt(i, this._dummy.matrix);
+        }
+        leavesMesh.instanceMatrix.needsUpdate = true;
       }
-      flowersMesh.instanceMatrix.needsUpdate = true;
-      coresMesh.instanceMatrix.needsUpdate = true;
-
-      for (let i = 0; i < leafCount; i++) {
-        const u = (i + 0.5) / Math.max(1, leafCount);
-        const meta = leafMeta[i];
-        curve.getPointAt(Math.min(1, u), this._v1);
-        curve.getTangentAt(Math.min(1, u), this._v2).normalize();
-
-        this._normal.crossVectors(this._v2, refUp);
-        if (this._normal.lengthSq() < 0.001) this._normal.set(1, 0, 0);
-        this._normal.normalize();
-        this._binormal.crossVectors(this._v2, this._normal).normalize();
-
-        const rollTheta = meta.radialPhase + rollAngleBase * (g === 0 ? 1 : -0.8) + u * 5.0;
-        const outDir = this._v3
-          .copy(this._normal).multiplyScalar(Math.cos(rollTheta))
-          .addScaledVector(this._binormal, Math.sin(rollTheta))
-          .normalize();
-
-        const waveY = Math.sin(u * 12 + elapsed * 1.15 + offsetSeed) * (0.09 + Math.abs(velWave) * 0.3);
-        this._dummy.position.copy(this._v1).addScaledVector(outDir, meta.orbitRadius);
-        this._dummy.position.y += waveY;
-
-        this._q1.setFromUnitVectors(refUp, this._v2);
-        this._q2.setFromAxisAngle(this._v2, rollTheta);
-        this._q3.setFromAxisAngle(this._normal, meta.splay);
-        this._dummy.quaternion.copy(this._q2).multiply(this._q3).multiply(this._q1);
-
-        this._dummy.scale.setScalar(meta.scale);
-        this._dummy.updateMatrix();
-        leavesMesh.setMatrixAt(i, this._dummy.matrix);
-      }
-      leavesMesh.instanceMatrix.needsUpdate = true;
     }
 
-    // 3. Update Finale Hanging 3D VIP UDS Tag Spring Pendulum
-    const dScroll = this.scrollProgress - this.tagPrevScroll;
-    this.tagPrevScroll = this.scrollProgress;
-    this.tagSwingVelZ -= dScroll * 18.0;
+    // 3. Update Finale Hanging 3D VIP UDS Tag Spring Pendulum (only when visible)
+    if (isTagVisible) {
+      const dScroll = this.scrollProgress - this.tagPrevScroll;
+      this.tagPrevScroll = this.scrollProgress;
+      this.tagSwingVelZ -= dScroll * 18.0;
 
-    const swayForceZ = -this.tagSwingZ * 16.0 - this.tagSwingVelZ * 2.2;
-    this.tagSwingVelZ += swayForceZ * safeDt;
-    this.tagSwingZ = THREE.MathUtils.clamp(this.tagSwingZ + this.tagSwingVelZ * safeDt, -0.55, 0.55);
+      const swayForceZ = -this.tagSwingZ * 16.0 - this.tagSwingVelZ * 2.2;
+      this.tagSwingVelZ += swayForceZ * safeDt;
+      this.tagSwingZ = THREE.MathUtils.clamp(this.tagSwingZ + this.tagSwingVelZ * safeDt, -0.55, 0.55);
 
-    const swayForceX = -this.tagSwingX * 14.0 - this.tagSwingVelX * 2.4;
-    this.tagSwingVelX += swayForceX * safeDt;
-    this.tagSwingX = THREE.MathUtils.clamp(this.tagSwingX + this.tagSwingVelX * safeDt, -0.35, 0.35);
+      const swayForceX = -this.tagSwingX * 14.0 - this.tagSwingVelX * 2.4;
+      this.tagSwingVelX += swayForceX * safeDt;
+      this.tagSwingX = THREE.MathUtils.clamp(this.tagSwingX + this.tagSwingVelX * safeDt, -0.35, 0.35);
 
-    this.tagSpinVelY *= Math.pow(0.18, safeDt);
-    this.tagSpinY += (this.tagSpinVelY + Math.sin(elapsed * 0.8) * 0.04) * safeDt;
+      this.tagSpinVelY *= Math.pow(0.18, safeDt);
+      this.tagSpinY += (this.tagSpinVelY + Math.sin(elapsed * 0.8) * 0.04) * safeDt;
 
-    this.tagPivot.rotation.z = this.tagSwingZ;
-    this.tagPivot.rotation.x = this.tagSwingX;
-    this.tagSpinGroup.rotation.y = this.tagSpinY;
+      this.tagPivot.rotation.z = this.tagSwingZ;
+      this.tagPivot.rotation.x = this.tagSwingX;
+      this.tagSpinGroup.rotation.y = this.tagSpinY;
+    }
 
     this.renderer.render(this.scene, this.camera);
   }
