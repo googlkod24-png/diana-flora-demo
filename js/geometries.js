@@ -115,8 +115,8 @@ export function createPetalInnerCollarGeometry() {
  * Base sits at origin (y = 0) so rotating around X opens/closes the petal naturally from the stem!
  * Indexed high-res SphereGeometry ensures ultra-smooth velvet specular shading with ruffled lip & S-curve cup.
  */
-export function createSculptedRosePetalGeometry(width = 0.85, length = 1.35, cupDepth = 0.28, ruffleAmp = 0.055) {
-  const geo = new THREE.SphereGeometry(1, 24, 24);
+export function createSculptedRosePetalGeometry(width = 0.85, length = 1.35, cupDepth = 0.28, ruffleAmp = 0.055, segs = 24) {
+  const geo = new THREE.SphereGeometry(1, segs, segs);
   const pos = geo.attributes.position;
 
   for (let i = 0; i < pos.count; i++) {
@@ -153,8 +153,8 @@ export function createSculptedRosePetalGeometry(width = 0.85, length = 1.35, cup
 /**
  * Sculpted calyx sepal / guard leaf tucked behind the Hero 3D blooming flower.
  */
-export function createHeroSepalGeometry() {
-  const geo = new THREE.SphereGeometry(1, 16, 14);
+export function createHeroSepalGeometry(segW = 16, segH = 14) {
+  const geo = new THREE.SphereGeometry(1, segW, segH);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const ux = pos.getX(i);
@@ -211,13 +211,13 @@ function mergeSimpleGeometries(geoms) {
  * Sculpted 3D 5-petal luxury blossom geometry (double layer: 5 outer cupped petals + 5 inner rose petals)
  * used for the rolling 3D floral garland / wreath across the viewport.
  */
-export function createFlowerBlossomGeometry() {
+export function createFlowerBlossomGeometry(segW = 14, segH = 12) {
   const parts = [];
 
   const buildPetalRing = (petalCount, radiusOffset, len, width, cupDepth, tiltAngle, zOffset, phase) => {
     for (let k = 0; k < petalCount; k++) {
       // High-smoothness sculpted teardrop petal formed from an indexed SphereGeometry
-      const g = new THREE.SphereGeometry(1, 14, 12);
+      const g = new THREE.SphereGeometry(1, segW, segH);
       const pos = g.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         let x = pos.getX(i);
@@ -269,8 +269,8 @@ export function createFlowerCoreGeometry() {
 /**
  * Graceful curved botanical eucalyptus/rose leaf blade for the rolling 3D flower wreath.
  */
-export function createBotanicalLeafGeometry() {
-  const g = new THREE.SphereGeometry(1, 14, 10);
+export function createBotanicalLeafGeometry(segW = 14, segH = 10) {
+  const g = new THREE.SphereGeometry(1, segW, segH);
   const pos = g.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
