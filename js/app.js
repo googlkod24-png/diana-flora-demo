@@ -843,9 +843,9 @@
   /* ========================================================================
      LIQUID MORPH CONTROLS (button becomes menu / search / confirm question)
      ======================================================================== */
-  // 1. Hero quick menu button ⋮ -> glass menu
-  const heroMorph = document.getElementById('heroMorphMenu');
-  const heroMorphBtn = document.getElementById('heroMorphTrigger');
+  // 1. Header quick menu button ⋮ -> smoothly flows into menu
+  const heroMorph = document.getElementById('headerMorphMenu');
+  const heroMorphBtn = document.getElementById('headerMorphTrigger');
   function setHeroMenuOpen(open) {
     if (!heroMorph) return;
     heroMorph.dataset.state = open ? 'open' : 'closed';
@@ -856,16 +856,21 @@
       e.stopPropagation();
       setHeroMenuOpen(heroMorph.dataset.state !== 'open');
     });
-    document.getElementById('heroMorphPanel').addEventListener('click', (e) => {
+    document.getElementById('headerMorphPanel').addEventListener('click', (e) => {
       const act = e.target.closest('[data-morph-action]');
       setHeroMenuOpen(false);
       if (!act) return;
-      if (act.dataset.morphAction === 'quiz') {
+      const action = act.dataset.morphAction;
+      if (action === 'quiz') {
         renderQuizModal();
         document.getElementById('quizModalBackdrop').classList.remove('hidden');
         syncModalLock();
-      } else if (act.dataset.morphAction === 'delivery') {
+      } else if (action === 'catalog') {
+        document.getElementById('catalog').scrollIntoView({ behavior: 'smooth' });
+      } else if (action === 'delivery') {
         document.getElementById('delivery').scrollIntoView({ behavior: 'smooth' });
+      } else if (action === 'studios') {
+        document.getElementById('studios').scrollIntoView({ behavior: 'smooth' });
       }
     });
   }

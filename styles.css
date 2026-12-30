@@ -12,9 +12,10 @@
   --ink: #1D1917;
   --ink-secondary: #5B534B;
   --ink-muted: #847B72;
-  --accent: #7A1C32;
-  --accent-hover: #5E1426;
-  --accent-tint: #F7ECEF;
+  --accent: #CC3D6E;
+  --accent-hover: #B02D5B;
+  --accent-tint: #FBF0F4;
+  --pink-display: #D14776;
   --sage: #3D5A4B;
   --sage-tint: #EDF3EF;
   --border: #E8E1D7;
@@ -27,8 +28,9 @@
   --shadow-card: 0 2px 12px rgba(29, 25, 23, 0.04);
   --shadow-sheet: 0 16px 48px rgba(29, 25, 23, 0.16);
 
-  --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
-  --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  --font-serif: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
 }
 
 *, *::before, *::after {
@@ -128,11 +130,11 @@ button {
 }
 
 .brand__name {
-  font-family: var(--font-serif);
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--pink-display);
 }
 
 .brand__city {
@@ -297,226 +299,71 @@ button {
 }
 
 /* ==========================================================================
-   HERO: PUFFY WINTER POSTER (inspired by snowy 3D lettering reference)
-   + LIQUID MORPH UI CONTROLS (button flows seamlessly into menu / search / confirm)
-   ========================================================================== */
-.winter-poster {
-  position: relative;
-  border-radius: 22px;
-  padding: 26px 20px 26px;
-  min-height: 360px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  text-align: center;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 92% 6%, rgba(164, 152, 232, 0.42) 0%, rgba(164, 152, 232, 0) 46%),
-    radial-gradient(circle at 50% 48%, rgba(44, 96, 134, 0.55) 0%, rgba(16, 42, 62, 0) 65%),
-    linear-gradient(155deg, #0D263A 0%, #143750 54%, #1A3350 100%);
-  box-shadow: 0 18px 44px rgba(13, 38, 58, 0.2);
-}
-
-.winter-poster__twig {
-  position: absolute;
-  width: 120px;
-  height: auto;
-  pointer-events: none;
-  opacity: 0.92;
-}
-
-.winter-poster__twig--tl {
-  top: -4px;
-  left: -4px;
-}
-
-.winter-poster__twig--br {
-  bottom: -4px;
-  right: -4px;
-}
-
-.winter-poster__top {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  color: rgba(235, 245, 255, 0.92);
-  margin-top: 4px;
-}
-
-.winter-poster__top span {
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  opacity: 0.78;
-}
-
-.winter-poster__top strong {
-  font-family: var(--font-serif);
-  font-size: 18px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-/* Soft, plump, snow-frosted puffy 3D lettering (pure CSS, zero WebGL lag!) */
-.puffy-title {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  margin: 10px 0 14px;
-  font-family: 'Nunito', 'Manrope', sans-serif;
-  font-weight: 900;
-  line-height: 0.84;
-  letter-spacing: -0.04em;
-  user-select: none;
-}
-
-.puffy-word {
-  position: relative;
-  display: block;
-  color: #EDF6FF;
-  background: linear-gradient(180deg, #FFFFFF 0%, #EAF4FF 44%, #C3DCF5 78%, #A2C2E6 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter:
-    drop-shadow(0 2px 0 rgba(255, 255, 255, 0.45))
-    drop-shadow(0 6px 0 #95B4D8)
-    drop-shadow(0 12px 18px rgba(4, 15, 28, 0.55));
-}
-
-.puffy-word::before {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  color: transparent;
-  -webkit-text-stroke: 12px #CBE0F7;
-  paint-order: stroke fill;
-  text-shadow:
-    0 2px 2px rgba(255, 255, 255, 0.9),
-    0 5px 0 #9EBAD9,
-    0 9px 10px rgba(72, 102, 138, 0.55),
-    0 18px 28px rgba(3, 12, 24, 0.58);
-}
-
-.puffy-word--top {
-  font-size: clamp(62px, 18vw, 96px);
-  transform: rotate(-3deg);
-}
-
-.puffy-word--sub {
-  font-size: clamp(32px, 9vw, 48px);
-  margin: -10px 0 -8px;
-  transform: rotate(4deg);
-  z-index: 3;
-}
-
-.puffy-word--sub::before {
-  -webkit-text-stroke: 8px #CBE0F7;
-}
-
-.puffy-word--bottom {
-  font-size: clamp(64px, 18.8vw, 100px);
-  transform: rotate(-2deg);
-}
-
-.winter-poster__pill {
-  position: relative;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 44px;
-  padding: 0 30px;
-  border-radius: 999px;
-  border: 1.25px solid rgba(235, 245, 255, 0.78);
-  background: rgba(16, 40, 58, 0.34);
-  color: #F4F9FF;
-  font-family: var(--font-serif);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
-}
-
-.winter-poster__pill:hover {
-  background: #F4F9FF;
-  color: #102A3E;
-  transform: translateY(-1px);
-}
-
-/* ==========================================================================
-   LIQUID MORPH 1: Button ⋮ flows seamlessly into glass menu (as in video!)
+   LIQUID MORPH 1: Header ⋮ button flows seamlessly into menu (as in video!)
    ========================================================================== */
 .morph-menu {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 10;
-  width: 42px;
-  height: 42px;
+  position: relative;
+  z-index: 50;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
 }
 
 .morph-menu__surface {
   position: absolute;
   top: 0;
   right: 0;
-  width: 42px;
-  height: 42px;
-  border: 1px solid rgba(255, 255, 255, 0.42);
-  border-radius: 21px;
-  background: rgba(245, 250, 255, 0.88);
-  color: #162B3D;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 24px rgba(5, 16, 28, 0.28);
   transform-origin: top right;
   transition:
     width 0.34s cubic-bezier(0.32, 1.38, 0.44, 1),
     height 0.34s cubic-bezier(0.32, 1.38, 0.44, 1),
     border-radius 0.3s cubic-bezier(0.32, 1.25, 0.44, 1),
     background-color 0.2s ease,
+    border-color 0.2s ease,
     box-shadow 0.28s ease;
+}
+
+.morph-menu__surface:hover {
+  border-color: var(--border-strong);
 }
 
 .morph-menu__dots {
   display: inline-flex;
   flex-direction: column;
-  gap: 3.5px;
-  transition: opacity 0.14s ease, transform 0.2s ease;
+  gap: 3px;
+  transition: opacity 0.12s ease, transform 0.18s ease;
 }
 
 .morph-menu__dots i {
   display: block;
-  width: 4px;
-  height: 4px;
+  width: 3.5px;
+  height: 3.5px;
   border-radius: 50%;
   background: currentColor;
 }
 
 .morph-menu[data-state="open"] .morph-menu__surface {
-  width: 224px;
-  height: 248px;
-  border-radius: 22px;
-  background: rgba(250, 252, 255, 0.96);
-  box-shadow: 0 22px 48px rgba(4, 14, 24, 0.38);
+  width: 212px;
+  height: 280px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.98);
+  border-color: var(--border-strong);
+  box-shadow: 0 20px 48px rgba(29, 25, 23, 0.16);
 }
 
 .morph-menu[data-state="open"] .morph-menu__dots {
   opacity: 0;
-  transform: scale(0.55);
+  transform: scale(0.5);
   pointer-events: none;
 }
 
@@ -524,8 +371,8 @@ button {
   position: absolute;
   top: 0;
   right: 0;
-  width: 224px;
-  padding: 10px;
+  width: 212px;
+  padding: 8px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -534,14 +381,15 @@ button {
   transform: translateY(-4px) scale(0.96);
   transform-origin: top right;
   /* Text leaves FIRST when closing! */
-  transition: opacity 0.12s ease 0s, transform 0.16s ease 0s;
+  transition: opacity 0.11s ease 0s, transform 0.15s ease 0s;
 }
 
 .morph-menu[data-state="open"] .morph-menu__panel {
   pointer-events: auto;
   opacity: 1;
   transform: translateY(0) scale(1);
-  transition: opacity 0.22s ease 0.08s, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
+  /* Text emerges smoothly AFTER the liquid droplet expands (come delay!) */
+  transition: opacity 0.22s ease 0.09s, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
 }
 
 .morph-menu__item {
@@ -553,7 +401,7 @@ button {
   border-radius: 12px;
   border: none;
   background: transparent;
-  color: #1A242E;
+  color: var(--ink);
   font-size: 14px;
   font-weight: 600;
   text-align: left;
@@ -563,29 +411,13 @@ button {
 
 .morph-menu__item:hover,
 .morph-menu__item:active {
-  background: rgba(16, 42, 62, 0.08);
+  background: var(--accent-tint);
   color: var(--accent);
 }
 
 .morph-menu__item svg {
-  color: #355977;
+  color: var(--accent);
   flex-shrink: 0;
-}
-
-/* Hero editorial photo strip */
-.hero__photo-strip {
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  background: var(--bg-soft);
-  aspect-ratio: 16 / 9;
-  margin-bottom: 16px;
-}
-
-.hero__photo-strip img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 62% center;
 }
 
 /* ==========================================================================
@@ -827,20 +659,15 @@ button {
   color: var(--accent);
 }
 
+/* Tight, bold Neo-Grotesk display typography matching the reference (pink!) */
 .hero__title {
-  margin: 0 0 12px;
-  font-family: var(--font-serif);
-  font-size: clamp(34px, 9.2vw, 56px);
-  font-weight: 600;
-  line-height: 1.03;
-  letter-spacing: -0.015em;
-  color: var(--ink);
-}
-
-.hero__title em {
-  font-style: italic;
-  font-weight: 500;
-  color: var(--accent);
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-size: clamp(38px, 10.6vw, 62px);
+  font-weight: 800;
+  line-height: 0.94;
+  letter-spacing: -0.055em;
+  color: var(--pink-display);
 }
 
 .hero__subtitle {
@@ -912,12 +739,13 @@ button {
 }
 
 .section__title {
-  margin: 0 0 6px;
-  font-family: var(--font-serif);
-  font-size: clamp(30px, 7.5vw, 42px);
-  font-weight: 600;
-  line-height: 1.08;
-  letter-spacing: -0.01em;
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 7.6vw, 42px);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.048em;
+  color: var(--pink-display);
 }
 
 .section__lead {
@@ -1048,10 +876,11 @@ button {
 
 .card__title {
   margin: 0 0 6px;
-  font-family: var(--font-serif);
-  font-size: 26px;
-  font-weight: 600;
-  line-height: 1.12;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
   color: var(--ink);
   cursor: pointer;
 }
@@ -1223,11 +1052,13 @@ button {
 }
 
 .concierge-card__title {
-  margin: 0 0 6px;
-  font-family: var(--font-serif);
-  font-size: 30px;
-  font-weight: 600;
-  line-height: 1.1;
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 6.6vw, 32px);
+  font-weight: 800;
+  line-height: 1.0;
+  letter-spacing: -0.045em;
+  color: var(--pink-display);
 }
 
 .concierge-card__text {
@@ -1383,10 +1214,12 @@ button {
 
 .info-card__title {
   margin: 0 0 14px;
-  font-family: var(--font-serif);
-  font-size: 30px;
-  font-weight: 600;
-  line-height: 1.1;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 6.6vw, 32px);
+  font-weight: 800;
+  line-height: 1.0;
+  letter-spacing: -0.045em;
+  color: var(--pink-display);
 }
 
 .info-card__text {
@@ -1598,10 +1431,12 @@ button {
 
 .drawer__title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 28px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
   line-height: 1.05;
+  color: var(--pink-display);
 }
 
 .drawer__subtitle {
@@ -1650,10 +1485,12 @@ button {
 
 .modal__title {
   margin: 0 36px 8px 0;
-  font-family: var(--font-serif);
-  font-size: 30px;
-  font-weight: 600;
-  line-height: 1.1;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  color: var(--pink-display);
 }
 
 .modal__subtitle {
@@ -2137,17 +1974,8 @@ button {
   }
 
   .hero__grid {
-    grid-template-columns: 1.08fr 1fr;
-    gap: 44px;
-  }
-
-  .winter-poster {
-    min-height: 460px;
-    padding: 36px 28px;
-  }
-
-  .winter-poster__twig {
-    width: 155px;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 48px;
   }
 
   .hero__media {
