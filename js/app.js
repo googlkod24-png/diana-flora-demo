@@ -319,6 +319,12 @@
     badge.textContent = totalCount;
     badge.classList.toggle('hidden', totalCount === 0);
 
+    const clearWrap = document.getElementById('clearCartMorph');
+    if (clearWrap) {
+      clearWrap.classList.toggle('hidden', totalCount === 0);
+      if (totalCount === 0) clearWrap.dataset.state = 'closed';
+    }
+
     const mobileBar = document.getElementById('mobileCartBar');
     const mobileSummary = document.getElementById('mobileCartSummary');
     if (totalCount > 0) {
@@ -815,6 +821,9 @@
       document.getElementById('productModalBackdrop').classList.add('hidden');
       document.getElementById('quizModalBackdrop').classList.add('hidden');
       document.getElementById('contactModalBackdrop').classList.add('hidden');
+      if (typeof setHeroMenuOpen === 'function') setHeroMenuOpen(false);
+      if (typeof setClearOpen === 'function') setClearOpen(false);
+      if (typeof setSearchOpen === 'function') setSearchOpen(false);
       syncModalLock();
     }
   });
@@ -828,6 +837,104 @@
       showToast('Промокод ebqp5882 скопирован');
     } catch {
       showToast('Промокод UDS: ebqp5882');
+    }
+  });
+
+  /* ========================================================================
+     LIQUID MORPH CONTROLS (button becomes menu / search / confirm question)
+     ======================================================================== */
+  // 1. Hero quick menu button ⋮ -> glass menu
+  const heroMorph = document.getElementById('heroMorphMenu');
+  const heroMorphBtn = document.getElementById('heroMorphTrigger');
+  function setHeroMenuOpen(open) {
+    if (!heroMorph) return;
+    heroMorph.dataset.state = open ? 'open' : 'closed';
+    heroMorphBtn.setAttribute('aria-expanded', String(open));
+  }
+  if (heroMorphBtn) {
+    heroMorphBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setHeroMenuOpen(heroMorph.dataset.state !== 'open');
+    });
+    document.getElementById('heroMorphPanel').addEventListener('click', (e) => {
+      const act = e.target.closest('[data-morph-action]');
+      setHeroMenuOpen(false);
+      if (!act) return;
+      if (act.dataset.morphAction === 'quiz') {
+        renderQuizModal();
+        document.getElementById('quizModalBackdrop').classList.remove('hidden');
+        syncModalLock();
+      } else if (act.dataset.morphAction === 'delivery') {
+        document.getElementById('delivery').scrollIntoView({ behavior: 'smooth' });
+      }
+    });
+  }
+
+  // 2. Delivery search button 🔍 -> expands smoothly into search input
+  const searchWrap = document.getElementById('districtMorphSearch');
+  const searchToggle = document.getElementById('districtSearchToggle');
+  const searchInput = document.getElementById('districtSearch');
+  const searchClose = document.getElementById('districtSearchClose');
+  const zonesHead = searchWrap ? searchWrap.closest('.zones-panel__head') : null;
+  function setSearchOpen(open) {
+    if (!searchWrap) return;
+    searchWrap.dataset.state = open ? 'open' : 'closed';
+    searchToggle.setAttribute('aria-expanded', String(open));
+    if (zonesHead) zonesHead.classList.toggle('is-searching', open);
+    if (open) {
+      setTimeout(() => searchInput.focus(), 140);
+    } else if (searchInput.value) {
+      searchInput.value = '';
+      renderDeliveryZones('');
+    }
+  }
+  if (searchToggle) {
+    searchToggle.addEventListener('click', () => {
+      if (searchWrap.dataset.state !== 'open') setSearchOpen(true);
+      else searchInput.focus();
+    });
+    searchClose.addEventListener('click', () => setSearchOpen(false));
+  }
+
+  // 3. Cart clear trash button 🗑 -> flows into confirmation dialog
+  const clearMorph = document.getElementById('clearCartMorph');
+  const clearTrigger = document.getElementById('clearCartTrigger');
+  const clearYes = document.getElementById('clearCartYes');
+  const clearNo = document.getElementById('clearCartNo');
+  const clearSub = document.getElementById('clearCartSub');
+  function setClearOpen(open) {
+    if (!clearMorph) return;
+    if (open && clearSub) {
+      const { totalCount } = getCartTotals();
+      clearSub.textContent = `В корзине ${pluralBouquets(totalCount)}`;
+    }
+    clearMorph.dataset.state = open ? 'open' : 'closed';
+    clearTrigger.setAttribute('aria-expanded', String(open));
+  }
+  if (clearTrigger) {
+    clearTrigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setClearOpen(clearMorph.dataset.state !== 'open');
+    });
+    clearNo.addEventListener('click', () => setClearOpen(false));
+    clearYes.addEventListener('click', () => {
+      state.cart = [];
+      state.orderSubmitted = null;
+      setClearOpen(false);
+      updateCartUI();
+      renderCatalog();
+      renderCartDrawer();
+      showToast('Корзина очищена');
+    });
+  }
+
+  // Close morph popovers when tapping outside
+  document.addEventListener('click', (e) => {
+    if (heroMorph && heroMorph.dataset.state === 'open' && !heroMorph.contains(e.target)) {
+      setHeroMenuOpen(false);
+    }
+    if (clearMorph && clearMorph.dataset.state === 'open' && !clearMorph.contains(e.target)) {
+      setClearOpen(false);
     }
   });
 

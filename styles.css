@@ -296,6 +296,514 @@ button {
   align-items: center;
 }
 
+/* ==========================================================================
+   HERO: PUFFY WINTER POSTER (inspired by snowy 3D lettering reference)
+   + LIQUID MORPH UI CONTROLS (button flows seamlessly into menu / search / confirm)
+   ========================================================================== */
+.winter-poster {
+  position: relative;
+  border-radius: 22px;
+  padding: 26px 20px 26px;
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 92% 6%, rgba(164, 152, 232, 0.42) 0%, rgba(164, 152, 232, 0) 46%),
+    radial-gradient(circle at 50% 48%, rgba(44, 96, 134, 0.55) 0%, rgba(16, 42, 62, 0) 65%),
+    linear-gradient(155deg, #0D263A 0%, #143750 54%, #1A3350 100%);
+  box-shadow: 0 18px 44px rgba(13, 38, 58, 0.2);
+}
+
+.winter-poster__twig {
+  position: absolute;
+  width: 120px;
+  height: auto;
+  pointer-events: none;
+  opacity: 0.92;
+}
+
+.winter-poster__twig--tl {
+  top: -4px;
+  left: -4px;
+}
+
+.winter-poster__twig--br {
+  bottom: -4px;
+  right: -4px;
+}
+
+.winter-poster__top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: rgba(235, 245, 255, 0.92);
+  margin-top: 4px;
+}
+
+.winter-poster__top span {
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0.78;
+}
+
+.winter-poster__top strong {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Soft, plump, snow-frosted puffy 3D lettering (pure CSS, zero WebGL lag!) */
+.puffy-title {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 10px 0 14px;
+  font-family: 'Nunito', 'Manrope', sans-serif;
+  font-weight: 900;
+  line-height: 0.84;
+  letter-spacing: -0.04em;
+  user-select: none;
+}
+
+.puffy-word {
+  position: relative;
+  display: block;
+  color: #EDF6FF;
+  background: linear-gradient(180deg, #FFFFFF 0%, #EAF4FF 44%, #C3DCF5 78%, #A2C2E6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter:
+    drop-shadow(0 2px 0 rgba(255, 255, 255, 0.45))
+    drop-shadow(0 6px 0 #95B4D8)
+    drop-shadow(0 12px 18px rgba(4, 15, 28, 0.55));
+}
+
+.puffy-word::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: transparent;
+  -webkit-text-stroke: 12px #CBE0F7;
+  paint-order: stroke fill;
+  text-shadow:
+    0 2px 2px rgba(255, 255, 255, 0.9),
+    0 5px 0 #9EBAD9,
+    0 9px 10px rgba(72, 102, 138, 0.55),
+    0 18px 28px rgba(3, 12, 24, 0.58);
+}
+
+.puffy-word--top {
+  font-size: clamp(62px, 18vw, 96px);
+  transform: rotate(-3deg);
+}
+
+.puffy-word--sub {
+  font-size: clamp(32px, 9vw, 48px);
+  margin: -10px 0 -8px;
+  transform: rotate(4deg);
+  z-index: 3;
+}
+
+.puffy-word--sub::before {
+  -webkit-text-stroke: 8px #CBE0F7;
+}
+
+.puffy-word--bottom {
+  font-size: clamp(64px, 18.8vw, 100px);
+  transform: rotate(-2deg);
+}
+
+.winter-poster__pill {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 30px;
+  border-radius: 999px;
+  border: 1.25px solid rgba(235, 245, 255, 0.78);
+  background: rgba(16, 40, 58, 0.34);
+  color: #F4F9FF;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.winter-poster__pill:hover {
+  background: #F4F9FF;
+  color: #102A3E;
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   LIQUID MORPH 1: Button ⋮ flows seamlessly into glass menu (as in video!)
+   ========================================================================== */
+.morph-menu {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 10;
+  width: 42px;
+  height: 42px;
+}
+
+.morph-menu__surface {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 21px;
+  background: rgba(245, 250, 255, 0.88);
+  color: #162B3D;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 24px rgba(5, 16, 28, 0.28);
+  transform-origin: top right;
+  transition:
+    width 0.34s cubic-bezier(0.32, 1.38, 0.44, 1),
+    height 0.34s cubic-bezier(0.32, 1.38, 0.44, 1),
+    border-radius 0.3s cubic-bezier(0.32, 1.25, 0.44, 1),
+    background-color 0.2s ease,
+    box-shadow 0.28s ease;
+}
+
+.morph-menu__dots {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 3.5px;
+  transition: opacity 0.14s ease, transform 0.2s ease;
+}
+
+.morph-menu__dots i {
+  display: block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.morph-menu[data-state="open"] .morph-menu__surface {
+  width: 224px;
+  height: 248px;
+  border-radius: 22px;
+  background: rgba(250, 252, 255, 0.96);
+  box-shadow: 0 22px 48px rgba(4, 14, 24, 0.38);
+}
+
+.morph-menu[data-state="open"] .morph-menu__dots {
+  opacity: 0;
+  transform: scale(0.55);
+  pointer-events: none;
+}
+
+.morph-menu__panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 224px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-4px) scale(0.96);
+  transform-origin: top right;
+  /* Text leaves FIRST when closing! */
+  transition: opacity 0.12s ease 0s, transform 0.16s ease 0s;
+}
+
+.morph-menu[data-state="open"] .morph-menu__panel {
+  pointer-events: auto;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition: opacity 0.22s ease 0.08s, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
+}
+
+.morph-menu__item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  color: #1A242E;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.morph-menu__item:hover,
+.morph-menu__item:active {
+  background: rgba(16, 42, 62, 0.08);
+  color: var(--accent);
+}
+
+.morph-menu__item svg {
+  color: #355977;
+  flex-shrink: 0;
+}
+
+/* Hero editorial photo strip */
+.hero__photo-strip {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--bg-soft);
+  aspect-ratio: 16 / 9;
+  margin-bottom: 16px;
+}
+
+.hero__photo-strip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% center;
+}
+
+/* ==========================================================================
+   LIQUID MORPH 2: Search button 🔍 expands smoothly into search bar!
+   ========================================================================== */
+.zones-panel__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.zones-panel__top .zones-panel__hint {
+  margin-bottom: 0;
+}
+
+.morph-search {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 22px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  transition:
+    width 0.32s cubic-bezier(0.32, 1.32, 0.44, 1),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.24s ease;
+}
+
+.morph-search[data-state="open"] {
+  width: 100%;
+  background: var(--surface);
+  border-color: var(--accent);
+  box-shadow: 0 6px 18px rgba(122, 28, 50, 0.1);
+}
+
+.morph-search__btn {
+  width: 42px;
+  height: 42px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.morph-search__input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 16px;
+  padding: 0 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease 0s;
+}
+
+.morph-search[data-state="open"] .morph-search__input {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.2s ease 0.08s;
+}
+
+.morph-search__clear {
+  width: 34px;
+  height: 34px;
+  margin-right: 4px;
+  border: none;
+  border-radius: 50%;
+  background: var(--bg-soft);
+  color: var(--ink-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  flex-shrink: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease 0s;
+}
+
+.morph-search[data-state="open"] .morph-search__clear {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.22s ease 0.16s;
+}
+
+.zones-panel__head.is-searching .zones-panel__top > div:first-child {
+  display: none;
+}
+
+/* ==========================================================================
+   LIQUID MORPH 3: Trash button 🗑 flows into inline confirmation dialog!
+   ========================================================================== */
+.drawer__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+}
+
+.morph-confirm {
+  position: relative;
+  width: 36px;
+  height: 36px;
+}
+
+.morph-confirm__trigger {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  transition:
+    width 0.32s cubic-bezier(0.32, 1.36, 0.44, 1),
+    height 0.32s cubic-bezier(0.32, 1.36, 0.44, 1),
+    border-radius 0.28s ease,
+    background-color 0.18s ease,
+    box-shadow 0.26s ease;
+}
+
+.morph-confirm[data-state="open"] .morph-confirm__trigger {
+  width: 242px;
+  height: 152px;
+  border-radius: 18px;
+  background: var(--surface);
+  border-color: var(--border-strong);
+  box-shadow: 0 18px 42px rgba(29, 25, 23, 0.22);
+}
+
+.morph-confirm[data-state="open"] .morph-confirm__trigger svg {
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 0.12s ease, transform 0.16s ease;
+}
+
+.morph-confirm__panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 242px;
+  padding: 16px;
+  z-index: 3;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.92);
+  transform-origin: top right;
+  /* Text leaves first when closing */
+  transition: opacity 0.1s ease 0s, transform 0.14s ease 0s;
+}
+
+.morph-confirm[data-state="open"] .morph-confirm__panel {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+  transition: opacity 0.2s ease 0.08s, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
+}
+
+.morph-confirm__title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+
+.morph-confirm__sub {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  margin-bottom: 14px;
+}
+
+.morph-confirm__btns {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.morph-confirm__yes {
+  height: 38px;
+  border-radius: 999px;
+  border: none;
+  background: #D93045;
+  color: #FFFFFF;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.morph-confirm__no {
+  height: 34px;
+  border-radius: 999px;
+  border: none;
+  background: var(--bg-soft);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .hero__media {
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -471,8 +979,6 @@ button {
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-card);
-  content-visibility: auto;
-  contain-intrinsic-size: auto 540px;
 }
 
 .card__media {
@@ -1631,8 +2137,17 @@ button {
   }
 
   .hero__grid {
-    grid-template-columns: 1.05fr 1fr;
-    gap: 48px;
+    grid-template-columns: 1.08fr 1fr;
+    gap: 44px;
+  }
+
+  .winter-poster {
+    min-height: 460px;
+    padding: 36px 28px;
+  }
+
+  .winter-poster__twig {
+    width: 155px;
   }
 
   .hero__media {
