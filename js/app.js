@@ -241,7 +241,7 @@ function renderCatalog() {
     return `
       <article class="bouquet-card">
         <div class="card-media" data-action="quickview" data-id="${p.id}">
-          <img src="${p.image}" alt="${p.name}" loading="eager" />
+          <img src="${p.image}" alt="${p.name}" loading="lazy" decoding="async" />
           ${p.badge ? `<span class="card-badge ${p.isSale ? 'card-badge--sale' : ''}">${p.badge}</span>` : ''}
         </div>
         <div class="card-body">
@@ -704,7 +704,16 @@ const COLOR_STOPS = [
   { p: 1.00, r: 166, g: 34,  b: 98  }, // #A62262 Luminous Couture Rose Finale
 ];
 
-function updateColorArc(p) {
+let lastArcProgress = -1;
+let lastIsDark = null;
+let lastSectionKey = '';
+let lastThemeHex = '';
+let isMobileView = window.innerWidth <= 920;
+
+function updateColorArc(p, force = false) {
+  if (!force && Math.abs(p - lastArcProgress) < 0.0015) return;
+  lastArcProgress = p;
+
   let c0 = COLOR_STOPS[0];
   let c1 = COLOR_STOPS[COLOR_STOPS.length - 1];
   for (let i = 0; i < COLOR_STOPS.length - 1; i++) {
@@ -719,17 +728,32 @@ function updateColorArc(p) {
   const r = Math.round(lerp(c0.r, c1.r, t));
   const g = Math.round(lerp(c0.g, c1.g, t));
   const b = Math.round(lerp(c0.b, c1.b, t));
+  const rgb = `rgb(${r}, ${g}, ${b})`;
 
-  backdrop.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
-  backdrop.style.setProperty('--studio-glow', (1 - clamp01(p / 0.24)).toFixed(3));
-  backdrop.style.setProperty('--crimson-glow', clamp01((p - 0.54) / 0.35).toFixed(3));
-  const themeMeta = document.getElementById('themeColorMeta');
-  if (themeMeta) themeMeta.content = `rgb(${r}, ${g}, ${b})`;
+  backdrop.style.backgroundColor = rgb;
+  if (!isMobileView) {
+    backdrop.style.setProperty('--studio-glow', (1 - clamp01(p / 0.24)).toFixed(3));
+    backdrop.style.setProperty('--crimson-glow', clamp01((p - 0.54) / 0.35).toFixed(3));
+  }
+
+  // Only update <meta name="theme-color"> when the color shifts meaningfully (avoids toolbar thrashing)
+  const bucketKey = `${r >> 3}-${g >> 3}-${b >> 3}`;
+  if (bucketKey !== lastThemeHex) {
+    lastThemeHex = bucketKey;
+    const themeMeta = document.getElementById('themeColorMeta');
+    if (themeMeta) themeMeta.content = rgb;
+  }
 
   // Switch adaptive header & HUD ink polarity at midpoint of light->dark morph
-  document.body.classList.toggle('is-dark', p > 0.20);
+  const isDark = p > 0.20;
+  if (isDark !== lastIsDark) {
+    lastIsDark = isDark;
+    document.body.classList.toggle('is-dark', isDark);
+  }
 
-  // Bottom HUD section progress
+  if (isMobileView) return;
+
+  // Bottom HUD section progress (desktop only)
   hudFill.style.width = `${(p * 100).toFixed(1)}%`;
   let num = '01';
   let lbl = 'ПЕРВЫЙ ЭКРАН';
@@ -738,11 +762,14 @@ function updateColorArc(p) {
   else if (p > 0.56) { num = '03'; lbl = 'КАТАЛОГ В НАЛИЧИИ'; activeNav = 'catalog'; }
   else if (p > 0.26) { num = '02'; lbl = 'СТУДИЯ И РАЙОНЫ'; activeNav = 'studio'; }
 
-  hudNum.textContent = num;
-  hudLabel.textContent = lbl;
-  document.querySelectorAll('.nav-link').forEach(el => {
-    el.classList.toggle('is-active', el.dataset.section === activeNav);
-  });
+  if (num !== lastSectionKey) {
+    lastSectionKey = num;
+    hudNum.textContent = num;
+    hudLabel.textContent = lbl;
+    document.querySelectorAll('.nav-link').forEach(el => {
+      el.classList.toggle('is-active', el.dataset.section === activeNav);
+    });
+  }
 }
 
 /* ==========================================================================
@@ -807,36 +834,56 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('resize', () => {
+  isMobileView = window.innerWidth <= 920;
   measureTrack();
   targetScroll = Math.min(targetScroll, maxScroll);
-});
+  updateColorArc(clamp01((isMobileView ? window.scrollY : currentScroll) / maxScroll), true);
+}, { passive: true });
 
-// Dual-ring magnetic custom cursor
+if (typeof ResizeObserver !== 'undefined') {
+  const ro = new ResizeObserver(() => measureTrack());
+  ro.observe(track);
+}
+
+// Dual-ring magnetic custom cursor (desktop fine pointers only)
 const cursorRing = document.getElementById('cursorRing');
 const cursorDot = document.getElementById('cursorDot');
+const hasFinePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
 let curX = -100, curY = -100, ringX = -100, ringY = -100;
 
-window.addEventListener('pointermove', (e) => {
-  curX = e.clientX;
-  curY = e.clientY;
-  document.body.classList.add('cursor-visible');
-  const interactive = e.target.closest('button, a, input, select, .gallery-card, .bouquet-card, .zone-row');
-  document.body.classList.toggle('cursor-hover', Boolean(interactive));
-});
+if (hasFinePointer) {
+  window.addEventListener('pointermove', (e) => {
+    curX = e.clientX;
+    curY = e.clientY;
+    document.body.classList.add('cursor-visible');
+    const interactive = e.target.closest('button, a, input, select, .gallery-card, .bouquet-card, .zone-row');
+    document.body.classList.toggle('cursor-hover', Boolean(interactive));
+  }, { passive: true });
+}
 
-// Main 60fps loop
+// Track mobile scrollY passively without forcing layout reflow in rAF
+let mobileScrollY = window.scrollY || 0;
+window.addEventListener('scroll', () => {
+  mobileScrollY = window.scrollY || 0;
+}, { passive: true });
+
+// Pause animation loop when tab is hidden
+let rafId = null;
 let lastTime = performance.now();
 function animate(now) {
-  requestAnimationFrame(animate);
+  if (document.hidden) {
+    rafId = null;
+    return;
+  }
+  rafId = requestAnimationFrame(animate);
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
   const elapsed = now * 0.001;
 
   let progress = 0;
   let velocity = 0;
-  if (window.innerWidth <= 920) {
-    measureTrack();
-    progress = clamp01(window.scrollY / maxScroll);
+  if (isMobileView) {
+    progress = clamp01(mobileScrollY / maxScroll);
   } else {
     const prev = currentScroll;
     currentScroll += (targetScroll - currentScroll) * Math.min(1, dt * 8.5);
@@ -856,15 +903,27 @@ function animate(now) {
   webgl.setScroll(progress, velocity);
   webgl.update(dt, elapsed);
 
-  // Smooth magnetic cursor ring lag
-  ringX += (curX - ringX) * Math.min(1, dt * 14);
-  ringY += (curY - ringY) * Math.min(1, dt * 14);
-  cursorDot.style.left = `${curX}px`;
-  cursorDot.style.top = `${curY}px`;
-  cursorRing.style.left = `${ringX}px`;
-  cursorRing.style.top = `${ringY}px`;
+  // Smooth magnetic cursor ring lag (desktop fine pointer only)
+  if (hasFinePointer && !isMobileView) {
+    ringX += (curX - ringX) * Math.min(1, dt * 14);
+    ringY += (curY - ringY) * Math.min(1, dt * 14);
+    cursorDot.style.left = `${curX}px`;
+    cursorDot.style.top = `${curY}px`;
+    cursorRing.style.left = `${ringX}px`;
+    cursorRing.style.top = `${ringY}px`;
+  }
 }
-requestAnimationFrame(animate);
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && rafId === null) {
+    lastTime = performance.now();
+    rafId = requestAnimationFrame(animate);
+  }
+});
+
+measureTrack();
+updateColorArc(0, true);
+rafId = requestAnimationFrame(animate);
 
 /* ==========================================================================
    DOM EVENT WIRING
