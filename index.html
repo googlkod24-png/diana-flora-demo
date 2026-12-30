@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ECE5E9" id="themeColorMeta" />
+  <title>ДИАНА ФЛОРА — Интерактивный 3D-бутик цветов · Улан-Удэ</title>
+  <meta name="description" content="Диана Флора — студия современной флористики в Улан-Удэ. Авторские букеты с доставкой от 60 минут, фото до отправки и бонусами UDS." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js",
+        "three/addons/": "./vendor/addons/"
+      }
+    }
+  </script>
+</head>
+<body class="is-loading">
+  <!-- Morphing Studio / Obsidian / Crimson Ambient Backdrop -->
+  <div id="stage-backdrop" aria-hidden="true">
+    <div class="stage-glow stage-glow--studio"></div>
+    <div class="stage-glow stage-glow--crimson"></div>
+    <div class="stage-grain"></div>
+  </div>
+
+  <!-- Branded Intro Preloader -->
+  <div id="preloader" role="status" aria-label="Загрузка студии Диана Флора">
+    <div class="preloader-card">
+      <div class="brand-emblem brand-emblem--lg">
+        <span class="brand-emblem__tile">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <polygon points="50,6 56,36 72,12 63,40 88,28 67,46 94,50 67,54 88,72 63,60 72,88 56,64 50,94 44,64 28,88 37,60 12,72 33,54 6,50 33,46 12,28 37,40 28,12 44,36" fill="#0b0b0e" />
+          </svg>
+        </span>
+        <span class="brand-emblem__wordmark"><span class="is-red">ДИАНА</span> ФЛОРА</span>
+      </div>
+      <div class="preloader-bar">
+        <div class="preloader-bar__fill" id="preloader-fill"></div>
+      </div>
+      <div class="preloader-meta">
+        <span>УЛАН-УДЭ · 3D MAISON</span>
+        <span id="preloader-pct">00%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fixed Adaptive Header -->
+  <header id="site-header" class="site-header">
+    <button type="button" class="nav-brand" data-jump="0" aria-label="Диана Флора — в начало">
+      <span class="brand-emblem__tile brand-emblem__tile--sm" aria-hidden="true">
+        <svg viewBox="0 0 100 100">
+          <polygon points="50,6 56,36 72,12 63,40 88,28 67,46 94,50 67,54 88,72 63,60 72,88 56,64 50,94 44,64 28,88 37,60 12,72 33,54 6,50 33,46 12,28 37,40 28,12 44,36" fill="#0b0b0e" />
+        </svg>
+      </span>
+      <span class="nav-brand__text"><span class="is-red">ДИАНА</span> ФЛОРА</span>
+    </button>
+
+    <nav class="nav-links" aria-label="Навигация">
+      <button type="button" class="nav-link" data-jump="0.41" data-section="studio">
+        <span class="nav-link__num">01</span><span>СТУДИЯ</span>
+      </button>
+      <button type="button" class="nav-link" data-jump="0.67" data-section="catalog">
+        <span class="nav-link__num">02</span><span>КАТАЛОГ</span>
+      </button>
+      <button type="button" class="nav-link" data-jump="1.0" data-section="contact">
+        <span class="nav-link__num">03</span><span>ДОСТАВКА И VIP</span>
+      </button>
+    </nav>
+
+    <div class="nav-actions">
+      <button type="button" class="sound-toggle" id="sound-toggle" aria-label="Тактильный звук" title="Включить тактильный звук">
+        <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
+      <button type="button" class="cta-pill cta-pill--nav" id="openCartBtn">
+        <span>Корзина</span>
+        <span class="cart-nav-sum" id="headerCartSum">0 ₽</span>
+        <span class="cta-pill__badge" id="headerCartCount">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Real-Time Interactive 3D WebGL Canvas (Depth-Sandwiched in front of giant type & frames) -->
+  <canvas id="webgl-canvas" aria-hidden="true"></canvas>
+
+  <!-- Kinetic Horizontal Smooth-Scroll Viewport -->
+  <main id="viewport" class="viewport">
+    <div id="horizontal-track" class="horizontal-track">
+
+      <!-- ================================================================
+           PANEL 1: HERO (0vw — 100vw)
+           ================================================================ -->
+      <section class="panel panel--hero" id="hero" aria-label="Первый экран">
+        <div class="hero-wordmark-wrap" aria-hidden="true">
+          <div class="hero-wordmark reveal-up" style="--delay: 0.2s">ДИАНА ФЛОРА</div>
+        </div>
+
+        <div class="hero-left">
+          <div class="eyebrow-tag reveal-fade" style="--delay: 0.08s">[УЛАН-УДЭ · КОЛЛЕКЦИЯ 2026]</div>
+          <h1 class="hero-headline">
+            <span class="line-mask"><span class="line-inner" style="--delay: 0.14s">ЦВЕТЫ,</span></span>
+            <span class="line-mask"><span class="line-inner" style="--delay: 0.22s">КОТОРЫЕ</span></span>
+            <span class="line-mask"><span class="line-inner is-accent" style="--delay: 0.30s">ЧУВСТВУЮТ.</span></span>
+          </h1>
+          <div class="hero-ctas reveal-fade" style="--delay: 0.42s">
+            <button type="button" class="cta-pill cta-pill--solid" data-jump="0.67">
+              <span>Выбрать букет</span>
+              <span class="cta-pill__circle" aria-hidden="true">→</span>
+            </button>
+            <button type="button" class="cta-pill cta-pill--ghost" id="heroQuizBtn">
+              <span>Подбор за 30 сек</span>
+              <span class="cta-pill__circle" aria-hidden="true">↗</span>
+            </button>
+          </div>
+
+          <div class="hero-hint reveal-fade" style="--delay: 0.56s">
+            <span class="hint-dot"></span>
+            <span>Наведите на цветок · Кликните по лепесткам</span>
+          </div>
+        </div>
+
+        <div class="hero-right reveal-fade" style="--delay: 0.34s">
+          <div class="hero-stats">
+            <div class="stat-item">
+              <div class="stat-item__value">60 МИН</div>
+              <div class="stat-item__label">ДОСТАВКА УЛАН-УДЭ<br />9 РАЙОНОВ ОТ 450 ₽</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-item__value">100%</div>
+              <div class="stat-item__label">ФОТО ДО ОТПРАВКИ<br />КЭШБЭК UDS ДО 14%</div>
+            </div>
+          </div>
+          <div class="hero-divider"></div>
+          <p class="hero-blurb">
+            Диана Флора — студия современной флористики в Улан-Удэ. Букеты для событий, которые хочется запомнить — с мгновенным заказом без очередей в праздники.
+          </p>
+        </div>
+
+        <div class="hero-scroll-cue reveal-fade" style="--delay: 0.6s">
+          <span>СКРОЛЛ</span>
+          <span class="scroll-line"></span>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           PANEL 2: TRANSITION EDITORIAL GALLERY (Light -> Obsidian Morph)
+           ================================================================ -->
+      <section class="panel panel--transition" aria-label="Фирменные букеты">
+        <article class="gallery-card gallery-card--monolith" data-parallax="0.07" data-quickview="winter-ilex">
+          <div class="gallery-card__media">
+            <img src="./assets/winter-ilex.jpg" alt="Зимний набор Илекс, ваза и секатор" loading="eager" />
+            <span class="gallery-card__price">4 600 ₽</span>
+          </div>
+          <div class="gallery-card__meta">
+            <span class="meta-dot"></span>
+            <span class="meta-title">ЗИМНИЙ НАБОР · ИЛЕКС + ВАЗА + СЕКАТОР</span>
+            <span class="meta-sub">ХИТ СЕЗОНА</span>
+          </div>
+        </article>
+
+        <article class="gallery-card gallery-card--float-top" data-parallax="-0.06" data-quickview="pudrovy-shelk">
+          <div class="gallery-card__media">
+            <img src="./assets/pudrovy-shelk.jpg" alt="Букет Пудровый шёлк" loading="eager" />
+            <span class="gallery-card__price">4 000 ₽</span>
+          </div>
+          <div class="gallery-card__meta">
+            <span class="meta-dot"></span>
+            <span class="meta-title">ПУДРОВЫЙ ШЁЛК</span>
+            <span class="meta-sub">ГОРТЕНЗИЯ И РОЗЫ</span>
+          </div>
+        </article>
+
+        <article class="gallery-card gallery-card--float-bottom" data-parallax="0.05" data-quickview="malinovy-barhat">
+          <div class="gallery-card__media">
+            <img src="./assets/malinovy-barhat.jpg" alt="Букет Малиновый бархат" loading="eager" />
+            <span class="gallery-card__price">4 000 ₽</span>
+          </div>
+          <div class="gallery-card__meta">
+            <span class="meta-dot"></span>
+            <span class="meta-title">МАЛИНОВЫЙ БАРХАТ</span>
+            <span class="meta-sub">ВЫБОР ФЛОРИСТА</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- ================================================================
+           PANEL 3: STUDIO MANIFESTO & NUMBERED SERVICES (Obsidian Stage)
+           ================================================================ -->
+      <section class="panel panel--studio" id="studio" aria-label="Студия и доставка">
+        <div class="studio-left">
+          <div class="eyebrow-tag eyebrow-tag--dark">01 // СТУДИЯ В УЛАН-УДЭ</div>
+          <h2 class="manifesto-headline">
+            КАЖДЫЙ БУТОН —<br />
+            МАТЕРИАЛ.<br />
+            <span class="is-red">КАЖДЫЙ ЗАКАЗ —</span><br />
+            МОМЕНТ.
+          </h2>
+          <p class="manifesto-sub">
+            Вместо перегруженных страниц с 200 тяжёлыми фото и бесконечной переписки — чистый мобильный заказ за 60 секунд, прозрачный расчёт по всем 9 районам Улан-Удэ и живая связь с флористом в 1 клик.
+          </p>
+          <div class="studio-cta-row">
+            <button type="button" class="cta-pill cta-pill--vermilion" id="studioQuizBtn">
+              <span>Подобрать букет</span>
+              <span class="cta-pill__circle" aria-hidden="true">→</span>
+            </button>
+            <button type="button" class="cta-pill cta-pill--dark-ghost" id="studioContactBtn">
+              <span>Написать в Max / TG</span>
+              <span class="cta-pill__circle" aria-hidden="true">↗</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="studio-right">
+          <div class="service-accordion" id="serviceAccordion">
+            <div class="service-row is-open" data-service>
+              <button type="button" class="service-row__head">
+                <span class="service-row__num">[01]</span>
+                <span class="service-row__title">ДОСТАВКА ЗА 60 МИН · 9 РАЙОНОВ УЛАН-УДЭ</span>
+                <span class="service-row__plus">+</span>
+              </button>
+              <div class="service-row__body">
+                <p>Точные часовые интервалы с 09:00 до 21:00. Проверьте тариф для вашего района прямо здесь:</p>
+                <div class="inline-zone-search">
+                  <input type="search" id="districtSearch" placeholder="Введите район: Центр, 100-е кварталы, Левый берег..." autocomplete="off" />
+                </div>
+                <div class="inline-zones-list" id="zonesList"></div>
+              </div>
+            </div>
+
+            <div class="service-row" data-service>
+              <button type="button" class="service-row__head">
+                <span class="service-row__num">[02]</span>
+                <span class="service-row__title">ПРЕДЗАКАЗ 14 ФЕВРАЛЯ И 8 МАРТА</span>
+                <span class="service-row__plus">+</span>
+              </button>
+              <div class="service-row__body">
+                <p>Клиент сам выбирает букет, размер S/M/L, открытку, Raffaello или шары и фиксирует часовой слот — никаких завалов в личке и потерянных заявок в пиковые праздники.</p>
+              </div>
+            </div>
+
+            <div class="service-row" data-service>
+              <button type="button" class="service-row__head">
+                <span class="service-row__num">[03]</span>
+                <span class="service-row__title">ФОТО ДО ОТПРАВКИ И СЮРПРИЗ-ВРУЧЕНИЕ</span>
+                <span class="service-row__plus">+</span>
+              </button>
+              <div class="service-row__body">
+                <p>Перед выездом курьера отправляем живое фото готового букета в Max или Telegram. Если не знаете адрес — аккуратно уточним время и место у получателя по телефону.</p>
+              </div>
+            </div>
+
+            <div class="service-row" data-service>
+              <button type="button" class="service-row__head">
+                <span class="service-row__num">[04]</span>
+                <span class="service-row__title">ДВА САЛОНА И БОНУСЫ UDS (ebqp5882)</span>
+                <span class="service-row__plus">+</span>
+              </button>
+              <div class="service-row__body">
+                <p>Бесплатный самовывоз: <strong>ул. Балтахинова, 36</strong> (Центральный рынок) и <strong>ул. Терешковой, 11</strong> (Респ. больница). Кэшбэк и оплата баллами UDS до 14% по коду <code>ebqp5882</code>.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           PANEL 4: INTERACTIVE BOUTIQUE CATALOG SHOWCASE (Obsidian -> Crimson)
+           ================================================================ -->
+      <section class="panel panel--catalog" id="catalog" aria-label="Каталог букетов">
+        <div class="catalog-header-col">
+          <div class="eyebrow-tag eyebrow-tag--dark">02 // ВИТРИНА В НАЛИЧИИ</div>
+          <h2 class="catalog-heading">
+            РЕАЛЬНЫЙ<br />
+            КАТАЛОГ<br />
+            <span class="is-serif-italic">Диана Флора</span>
+          </h2>
+          <p class="catalog-lead">
+            Переключайте размер S / M / L прямо в карточке — цена пересчитается мгновенно. Нажмите на букет для полного состава и фото.
+          </p>
+
+          <div class="filter-pills" id="categoryFilters">
+            <button type="button" class="filter-pill active" data-category="all">Все · 6</button>
+            <button type="button" class="filter-pill" data-category="author">Авторские</button>
+            <button type="button" class="filter-pill" data-category="winter">Зима</button>
+            <button type="button" class="filter-pill" data-category="roses">Розы</button>
+            <button type="button" class="filter-pill" data-category="sale">−20%</button>
+          </div>
+        </div>
+
+        <div class="catalog-strip" id="catalogGrid"></div>
+      </section>
+
+      <!-- ================================================================
+           PANEL 5: VOLCANIC CRIMSON FINALE + INTERACTIVE 3D VIP UDS TAG
+           ================================================================ -->
+      <section class="panel panel--finale" id="contact" aria-label="Контакты и заказ">
+        <div class="finale-left">
+          <div class="eyebrow-tag eyebrow-tag--crimson">03 // ГОТОВЫ К ЗАКАЗУ</div>
+          <h2 class="finale-headline">
+            СОБЕРЁМ<br />
+            БУКЕТ, КОТОРЫЙ<br />
+            <span class="is-serif-italic">запомнят.</span>
+          </h2>
+
+          <div class="finale-ctas">
+            <button type="button" class="cta-pill cta-pill--white" id="finaleCartBtn">
+              <span>Оформить доставку</span>
+              <span class="cta-pill__circle" aria-hidden="true">→</span>
+            </button>
+            <button type="button" class="cta-pill cta-pill--crimson-ghost" id="finaleContactBtn">
+              <span>Написать флористу</span>
+              <span class="cta-pill__circle" aria-hidden="true">↗</span>
+            </button>
+          </div>
+
+          <div class="finale-info-grid">
+            <div>
+              <div class="finale-meta-label">САЛОНЫ · 09:00–21:00</div>
+              <div class="finale-meta-val">ул. Балтахинова, 36</div>
+              <div class="finale-meta-val">ул. Терешковой, 11</div>
+            </div>
+            <div>
+              <div class="finale-meta-label">ПРЯМАЯ СВЯЗЬ</div>
+              <a href="tel:+79244586586" class="finale-meta-val finale-link">+7 (924) 458-65-86</a>
+              <div class="finale-meta-val">UDS код: <code>ebqp5882</code></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="finale-tag-hint" aria-hidden="true">
+          <span class="hint-dot"></span>
+          <span>ПОТЯНИТЕ ИЛИ КРУТАНИТЕ 3D-БИРКУ НА 360°</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Fixed Bottom Progress HUD (Desktop) -->
+  <footer class="bottom-hud" id="bottomHud">
+    <div class="hud-progress">
+      <span class="hud-num" id="hudSectionNum">01</span>
+      <span class="hud-slash">/</span>
+      <span class="hud-total">04</span>
+      <div class="hud-track"><div class="hud-fill" id="hudFill"></div></div>
+      <span class="hud-label" id="hudSectionLabel">ПЕРВЫЙ ЭКРАН</span>
+    </div>
+    <div class="hud-right">
+      <a href="tel:+79244586586" class="hud-phone">+7 (924) 458-65-86</a>
+      <span class="hud-sep">·</span>
+      <span>УЛАН-УДЭ</span>
+    </div>
+  </footer>
+
+  <!-- Mobile Thumb-Zone Dock (<= 920px only) -->
+  <nav class="mobile-dock" aria-label="Быстрые действия">
+    <button type="button" class="mobile-dock__btn" id="mobileCatalogBtn">
+      <span>Букеты</span>
+    </button>
+    <button type="button" class="mobile-dock__btn" id="mobileContactBtn">
+      <span>Флорист</span>
+    </button>
+    <button type="button" class="mobile-dock__btn mobile-dock__btn--primary" id="mobileCartBtn">
+      <span>Корзина</span>
+      <span class="mobile-dock__sum" id="mobileCartSum">0 ₽</span>
+      <span class="mobile-dock__badge" id="mobileCartCount">0</span>
+    </button>
+  </nav>
+
+  <!-- Interactive 3D Petal Reveal Toast -->
+  <div class="reveal-toast hidden" id="revealToast" role="status" aria-live="polite">
+    <span class="reveal-toast__badge" id="revealToastBadge">ДИАНА ФЛОРА</span>
+    <span class="reveal-toast__text" id="revealToastText"></span>
+  </div>
+
+  <!-- Slide-Over Obsidian Glass Cart & 9-District Checkout Drawer -->
+  <div class="drawer-backdrop hidden" id="cartBackdrop"></div>
+  <aside class="cart-drawer hidden" id="cartDrawer" aria-label="Корзина и оформление">
+    <div class="drawer-header">
+      <div>
+        <div class="eyebrow-tag eyebrow-tag--dark" style="margin-bottom:4px">ОФОРМЛЕНИЕ ЗА 60 СЕК</div>
+        <h2 class="drawer-title">Ваш заказ</h2>
+        <div class="drawer-subtitle" id="drawerItemSummary">Корзина пуста</div>
+      </div>
+      <button type="button" class="icon-close-btn" id="closeCartBtn" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="drawer-body" id="cartDrawerBody"></div>
+  </aside>
+
+  <!-- Dark Glass Product Quick-View Modal -->
+  <div class="modal-backdrop hidden" id="productModalBackdrop">
+    <div class="modal-card product-modal" role="dialog" aria-modal="true" aria-labelledby="pmTitle">
+      <button type="button" class="icon-close-btn modal-close" id="closeProductModal" aria-label="Закрыть">✕</button>
+      <div class="pm-grid" id="productModalContent"></div>
+    </div>
+  </div>
+
+  <!-- 30-Second Concierge Quiz Modal -->
+  <div class="modal-backdrop hidden" id="quizModalBackdrop">
+    <div class="modal-card quiz-modal" role="dialog" aria-modal="true" aria-labelledby="quizTitle">
+      <button type="button" class="icon-close-btn modal-close" id="closeQuizModal" aria-label="Закрыть">✕</button>
+      <div class="eyebrow-tag eyebrow-tag--dark">ЭКСПРЕСС-ПОДБОР · 30 СЕК</div>
+      <h2 class="modal-title" id="quizTitle">Подберём идеальный букет</h2>
+      <div id="quizBody"></div>
+    </div>
+  </div>
+
+  <!-- Instant Florist Contact Modal -->
+  <div class="modal-backdrop hidden" id="contactModalBackdrop">
+    <div class="modal-card contact-modal" role="dialog" aria-modal="true" aria-labelledby="contactTitle">
+      <button type="button" class="icon-close-btn modal-close" id="closeContactModal" aria-label="Закрыть">✕</button>
+      <div class="eyebrow-tag eyebrow-tag--dark">ЕЖЕДНЕВНО 09:00–21:00</div>
+      <h2 class="modal-title" id="contactTitle">Флорист на связи</h2>
+      <p class="modal-desc">Пришлём живые фото цветов из холодильника прямо сейчас и соберём букет под ваш бюджет.</p>
+      <div class="contact-channel-list">
+        <a href="tel:+79244586586" class="channel-btn channel-primary">
+          <span>Позвонить · +7 (924) 458-65-86</span><span>→</span>
+        </a>
+        <a href="https://web.max.ru/" target="_blank" rel="noopener" class="channel-btn">
+          <span>Написать в MAX</span><span>↗</span>
+        </a>
+        <a href="https://t.me/+79244586586" target="_blank" rel="noopener" class="channel-btn">
+          <span>Написать в Telegram</span><span>↗</span>
+        </a>
+      </div>
+      <div class="contact-note">
+        На текущем сайте dianaflora.ru кнопок быстрой связи в мессенджерах нет — в этом концепте клиент связывается с флористом в 1 клик с любого экрана.
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Dual-Ring Magnetic Cursor -->
+  <div class="cursor-ring" id="cursorRing" aria-hidden="true"></div>
+  <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
