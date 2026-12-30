@@ -138,6 +138,33 @@
   };
   PRODUCTS.forEach((p) => { state.selectedSizeByProduct[p.id] = p.sizes[0].key; });
 
+  // Restore saved cart & delivery zone across refreshes (safe fallback)
+  const STORAGE_KEY = 'diana_flora_state_v1';
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        cart: state.cart,
+        selectedZoneId: state.selectedZoneId,
+        selectedAddons: Array.from(state.selectedAddons),
+      }));
+    } catch { /* ignore private mode quota */ }
+  }
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      if (Array.isArray(saved.cart)) {
+        state.cart = saved.cart.filter((c) => c && PRODUCTS.some((p) => p.id === c.productId) && c.qty > 0);
+      }
+      if (saved.selectedZoneId && DELIVERY_ZONES.some((z) => z.id === saved.selectedZoneId)) {
+        state.selectedZoneId = saved.selectedZoneId;
+      }
+      if (Array.isArray(saved.selectedAddons)) {
+        state.selectedAddons = new Set(saved.selectedAddons);
+      }
+    }
+  } catch { /* ignore corrupt storage */ }
+
   /* ========================================================================
      HELPERS
      ======================================================================== */
@@ -252,7 +279,7 @@
       const qty = getCartQty(p.id, activeSize);
 
       return `
-        <article class="card">
+        <article class="card" data-product-card="${p.id}">
           <div class="card__media" data-action="quickview" data-id="${p.id}">
             <img src="${p.image}" alt="${p.name}" width="720" height="720" loading="lazy" decoding="async" />
             ${p.badge ? `<span class="card__badge ${p.isSale ? 'card__badge--sale' : ''}">${p.badge}</span>` : ''}
@@ -293,6 +320,43 @@
         </article>
       `;
     }).join('') + customCard;
+  }
+
+  /**
+   * Fast in-place card update (zero full-grid rebuild, zero image flicker on weak phones!)
+   */
+  function updateSingleCard(productId) {
+    const card = document.querySelector(`[data-product-card="${productId}"]`);
+    const p = PRODUCTS.find((x) => x.id === productId);
+    if (!card || !p) return;
+
+    const activeSize = state.selectedSizeByProduct[p.id];
+    const price = getProductPrice(p, activeSize);
+    const oldPrice = getProductOldPrice(p, activeSize);
+    const qty = getCartQty(p.id, activeSize);
+
+    card.querySelectorAll('.size-btn').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.size === activeSize);
+    });
+
+    const footer = card.querySelector('.card__footer');
+    if (footer) {
+      footer.innerHTML = `
+        <div class="price">
+          ${oldPrice ? `<span class="price__old">${formatPrice(oldPrice)}</span>` : ''}
+          <span class="price__now">${formatPrice(price)}</span>
+        </div>
+        ${qty > 0 ? `
+          <div class="qty-stepper">
+            <button type="button" data-action="dec" data-id="${p.id}" data-size="${activeSize}" aria-label="Уменьшить">−</button>
+            <span>${qty}</span>
+            <button type="button" data-action="inc" data-id="${p.id}" data-size="${activeSize}" aria-label="Увеличить">+</button>
+          </div>
+        ` : `
+          <button type="button" class="card__add" data-action="add" data-id="${p.id}" data-size="${activeSize}">В корзину</button>
+        `}
+      `;
+    }
   }
 
   function renderDeliveryZones(query = '') {
@@ -348,8 +412,9 @@
       state.cart[idx].qty += delta;
       if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1);
     }
+    saveState();
     updateCartUI();
-    renderCatalog();
+    updateSingleCard(productId);
     if (!document.getElementById('cartDrawer').classList.contains('hidden')) {
       renderCartDrawer();
     }
@@ -557,6 +622,7 @@
       cb.onchange = () => {
         if (cb.checked) state.selectedAddons.add(cb.dataset.addon);
         else state.selectedAddons.delete(cb.dataset.addon);
+        saveState();
         renderCartDrawer();
       };
     });
@@ -568,7 +634,7 @@
     });
 
     const zSel = document.getElementById('checkoutZone');
-    if (zSel) zSel.onchange = () => { state.selectedZoneId = zSel.value; renderDeliveryZones(document.getElementById('districtSearch').value); renderCartDrawer(); };
+    if (zSel) zSel.onchange = () => { state.selectedZoneId = zSel.value; saveState(); renderDeliveryZones(document.getElementById('districtSearch').value); renderCartDrawer(); };
     const sT = document.getElementById('surpriseToggle');
     if (sT) sT.onchange = () => { state.isSurprise = sT.checked; renderCartDrawer(); };
     const rA = document.getElementById('recipientAddress');
@@ -602,6 +668,7 @@
         total: grandTotal,
       };
       state.cart = [];
+      saveState();
       updateCartUI();
       renderCatalog();
       renderCartDrawer();
@@ -732,7 +799,7 @@
     const { action, id, size } = target.dataset;
     if (action === 'size') {
       state.selectedSizeByProduct[id] = size;
-      renderCatalog();
+      updateSingleCard(id);
     } else if (action === 'add' || action === 'inc') {
       updateCartItem(id, size, 1);
     } else if (action === 'dec') {
@@ -769,6 +836,7 @@
     const btn = e.target.closest('[data-zone-pick]');
     if (!btn) return;
     state.selectedZoneId = btn.dataset.zonePick;
+    saveState();
     const z = DELIVERY_ZONES.find((x) => x.id === state.selectedZoneId);
     renderDeliveryZones(document.getElementById('districtSearch').value);
     showToast(`Выбран тариф доставки: ${formatPrice(z.price)}`);
@@ -925,6 +993,7 @@
     clearYes.addEventListener('click', () => {
       state.cart = [];
       state.orderSubmitted = null;
+      saveState();
       setClearOpen(false);
       updateCartUI();
       renderCatalog();
@@ -942,6 +1011,17 @@
       setClearOpen(false);
     }
   });
+
+  // Passive sticky header elevation on scroll (zero rAF, zero layout thrashing)
+  const siteHeader = document.getElementById('siteHeader');
+  let headerScrolled = false;
+  window.addEventListener('scroll', () => {
+    const next = window.scrollY > 12;
+    if (next !== headerScrolled) {
+      headerScrolled = next;
+      siteHeader.classList.toggle('is-scrolled', next);
+    }
+  }, { passive: true });
 
   renderCatalog();
   renderDeliveryZones();
